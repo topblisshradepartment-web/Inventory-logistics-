@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TBSI – Daily Shipment Report Branding (DSRB)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #C8102E; --dark: #1a1a1a; --blue: #2563a8;
+    --alt: #f9f9f9; --border: #bbb; --total-bg: #E3F2FD;
+    --font: 'Segoe UI', Arial, sans-serif;
+  }
+  body { font-family: var(--font); font-size: 13px; background: #eef2f7; color: var(--dark); padding: 20px; }
+  .page { background: #fff; max-width: 1340px; margin: 0 auto; border: 1px solid var(--border); box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+
+  .header { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px 10px; border-bottom: 2px solid var(--red); gap: 10px; }
+  .logo-text { font-size: 26px; font-weight: 900; color: var(--red); letter-spacing: -0.5px; line-height: 1; }
+  .logo-text span { color: var(--dark); }
+  .company-name { font-size: 11px; color: #555; font-weight: 600; margin-top: 2px; }
+  .doc-meta { text-align: right; font-size: 11px; color: #666; line-height: 1.6; }
+  .doc-meta strong { display: block; font-size: 13px; color: var(--dark); }
+
+  .title-band { background: var(--blue); color: #fff; text-align: center; padding: 7px 12px; font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
+  .title-sub { text-align: center; font-size: 11px; color: #555; padding: 4px 20px; border-bottom: 1px solid #ddd; }
+
+  /* Setup banner */
+  .setup-banner {
+    background: #fff8e1; border-left: 4px solid #f5a623; padding: 10px 20px;
+    font-size: 12px; color: #5a3e00; line-height: 1.7;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .setup-banner.connected { background: #e8f5e9; border-left-color: #2e7d32; color: #1b4d1e; }
+  .setup-banner input[type="text"] {
+    flex: 1; min-width: 280px; padding: 5px 10px; border: 1px solid #ccc;
+    border-radius: 4px; font-family: var(--font); font-size: 12px;
+  }
+  .setup-banner input[type="text"]:focus { outline: 2px solid #f5a623; border-color: transparent; }
+  .btn-connect { background: #f5a623; color: #fff; border: none; border-radius: 4px; padding: 5px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-connect:hover { background: #d4880e; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #ccc; display: inline-block; margin-right: 4px; flex-shrink: 0; }
+  .status-dot.ok { background: #2e7d32; }
+  .status-dot.err { background: var(--red); }
+
+  .controls-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid #ddd; gap: 12px; flex-wrap: wrap; }
+  .date-group { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .date-group input[type="date"] { border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font-size: 13px; font-family: var(--font); }
+  .btn { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; font-family: var(--font); transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-clear { background: #f0f0f0; color: #444; }
+  .btn-print { background: var(--blue); color: #fff; }
+  .btn-export { background: #1a7a4a; color: #fff; }
+  .btn-restore { background: #7b4ea6; color: #fff; }
+  .btn-save { background: var(--red); color: #fff; font-size: 13px; padding: 7px 18px; }
+  .btn-save:disabled { background: #ccc; cursor: not-allowed; opacity: 1; }
+
+  .notice { font-size: 11px; color: #666; padding: 5px 20px; border-bottom: 1px solid #eee; font-style: italic; }
+
+  .table-wrap { overflow-x: auto; padding: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+
+  thead th { background: var(--dark); color: #fff; padding: 7px 4px; text-align: center; font-size: 11px; font-weight: 700; border: 1px solid #444; vertical-align: middle; }
+  thead th.col-sku { width: 66px; }
+  thead th.col-name { width: 185px; text-align: left; padding-left: 8px; }
+  thead th.col-size { width: 130px; text-align: left; padding-left: 6px; }
+  thead th.col-channel { width: 68px; }
+  thead th.col-total { background: #2a5a8a; width: 64px; }
+  thead th.col-del { background: #555; width: 36px; }
+
+  .subhead th { background: #f5a623; color: #fff; font-size: 10.5px; padding: 5px 3px; border: 1px solid #c87d00; }
+  .subhead th.col-name { background: #e8940f; text-align: left; padding-left: 8px; }
+  .subhead th.col-size { background: #e8940f; text-align: left; padding-left: 6px; }
+
+  tbody tr { transition: background 0.1s; }
+  tbody tr:nth-child(even) { background: var(--alt); }
+  tbody tr:hover { background: #fff8e1; }
+  tbody tr.hidden-row { display: none; }
+
+  td { border: 1px solid #d0d0d0; padding: 0; vertical-align: middle; height: 32px; }
+  td.td-sku { text-align: center; font-size: 11px; font-weight: 700; color: #555; padding: 0 4px; }
+  td.td-name { padding: 0 6px 0 8px; font-size: 12px; }
+  td.td-size { padding: 0 4px 0 6px; font-size: 11px; color: #555; }
+  td.td-total { text-align: center; font-weight: 700; background: var(--total-bg); font-size: 12px; color: #1a3a6e; padding: 0 4px; }
+  td.td-del { text-align: center; padding: 0; }
+
+  input.qty { width: 100%; height: 32px; border: none; background: transparent; text-align: center; font-size: 13px; font-family: var(--font); color: var(--dark); outline: none; padding: 0; }
+  input.qty:focus { background: #fffde7; outline: 2px solid #f5a623; }
+  input.qty:not(:placeholder-shown) { font-weight: 700; color: #1a3a6e; }
+
+  .del-btn { background: none; border: none; cursor: pointer; font-size: 15px; color: #bbb; padding: 0 6px; line-height: 32px; transition: color 0.15s; }
+  .del-btn:hover { color: var(--red); }
+
+  .totals-row td { background: #1a3a6e; color: #fff; font-weight: 700; text-align: center; font-size: 12px; padding: 5px 4px; }
+  .totals-row td.label { text-align: right; padding-right: 10px; font-size: 11px; }
+  .totals-row td.grand { background: var(--red); font-size: 14px; }
+
+  /* Restore panel */
+  .restore-panel { display: none; padding: 10px 20px; background: #f3eaff; border-bottom: 1px solid #c9a0f0; }
+  .restore-panel h4 { font-size: 12px; color: #5a2d8a; margin-bottom: 8px; }
+  .restore-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .restore-chip { background: #fff; border: 1px solid #c9a0f0; border-radius: 20px; padding: 4px 10px; font-size: 11px; cursor: pointer; color: #5a2d8a; font-weight: 600; }
+  .restore-chip:hover { background: #e8d5ff; }
+  .restore-none { font-size: 11px; color: #888; font-style: italic; }
+
+  /* Save status toast */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px; padding: 12px 20px;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18); z-index: 9999;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    max-width: 320px; line-height: 1.5;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { background: #2e7d32; color: #fff; }
+  .toast.error { background: var(--red); color: #fff; }
+  .toast.info { background: var(--blue); color: #fff; }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 8000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 10px; padding: 28px 32px; max-width: 480px; width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.25); font-size: 13px; line-height: 1.7;
+  }
+  .modal-box h3 { font-size: 16px; color: var(--dark); margin-bottom: 12px; }
+  .modal-box ol { padding-left: 18px; margin-bottom: 16px; }
+  .modal-box ol li { margin-bottom: 6px; }
+  .modal-box code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 11px; word-break: break-all; }
+  .modal-box .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .btn-modal-close { background: #f0f0f0; color: #444; }
+  .btn-modal-copy { background: var(--blue); color: #fff; }
+
+  .footer { padding: 14px 20px; border-top: 2px solid var(--blue); display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .sig-block { display: flex; flex-direction: column; gap: 8px; }
+  .sig-block label { font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+  .sig-block input[type="text"] { border: none; border-bottom: 1.5px solid #999; font-family: var(--font); font-size: 13px; padding: 3px 2px; width: 100%; outline: none; }
+  .sig-block input[type="text"]:focus { border-bottom-color: var(--blue); }
+
+  .legend-band { display: flex; height: 10px; }
+  .legend-band div { flex: 1; }
+  .band-yellow { background: #f5c518; }
+  .band-blue { background: var(--blue); }
+  .band-green { background: #2e7d32; }
+
+  .footer-notes { padding: 6px 20px; font-size: 10.5px; color: #555; border-top: 1px solid #eee; line-height: 1.8; }
+  .footer-notes span { display: inline-block; padding: 1px 6px; border-radius: 3px; margin-right: 4px; color: #fff; font-weight: 700; font-size: 10px; }
+  .fn-yellow { background: #c8a000; }
+  .fn-blue { background: var(--blue); }
+  .fn-green { background: #2e7d32; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { box-shadow: none; border: none; max-width: 100%; }
+    .no-print { display: none !important; }
+    .hidden-row { display: none !important; }
+    .col-del, .td-del { display: none !important; }
+    input.qty, input[type="text"], input[type="date"] { border: none !important; outline: none !important; background: transparent !important; }
+    .controls-row, .restore-panel, .setup-banner, .toast { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="main-page">
+
+  <div class="header">
+    <div>
+      <div class="logo-text">top<span>bliss</span> <span style="color:var(--red)">↗</span></div>
+      <div class="company-name">Top Bliss Solutions Inc.</div>
+    </div>
+    <div class="doc-meta">
+      <strong>DAILY SHIPMENT REPORT BRANDING (DSRB)</strong>
+      Version 2023-01-001 &nbsp;|&nbsp; Created January 21, 2023
+    </div>
+  </div>
+
+  <div class="title-band">DAILY SHIPMENT REPORT BRANDING (DSRB)</div>
+  <div class="title-sub">
+    This form must be secured from the finance unit effective January 21, 2023. &nbsp;|&nbsp;
+    Any alterations on the details written on this form shall be countersigned by the Approver.
+  </div>
+
+  <!-- Google Sheet connection banner -->
+  <div class="setup-banner no-print" id="setup-banner">
+    <span><span class="status-dot" id="status-dot"></span> <strong>Google Sheet:</strong> Paste your Apps Script Web App URL to enable saving.</span>
+    <input type="text" id="script-url" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec" />
+    <button class="btn-connect" onclick="connectSheet()">Connect</button>
+    <button class="btn btn-clear" style="font-size:11px;padding:4px 10px;" onclick="showSetupGuide()">📋 Setup Guide</button>
+  </div>
+
+  <div class="controls-row no-print">
+    <div class="date-group">
+      📅 Report Date:
+      <input type="date" id="report-date">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-restore" onclick="toggleRestore()">↩ Restore Hidden Rows</button>
+      <button class="btn btn-clear" onclick="clearAll()">🗑 Clear Quantities</button>
+      <button class="btn btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn btn-save" id="btn-save" onclick="saveToSheet()">💾 Save to Google Sheet</button>
+      <button class="btn btn-print" onclick="window.print()">🖨 Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="restore-panel no-print" id="restore-panel">
+    <h4>🔍 Hidden rows — click to restore:</h4>
+    <div class="restore-list" id="restore-list"></div>
+  </div>
+
+  <div class="notice">
+    ✏️ Fill in quantities per channel. Totals auto-calculate. &nbsp;|&nbsp; Click <strong>✕</strong> on any row to hide it for today's report.
+  </div>
+
+  <div class="table-wrap">
+    <table id="dsrb-table">
+      <thead>
+        <tr>
+          <th class="col-sku" rowspan="2">SKU</th>
+          <th class="col-name" rowspan="2" style="text-align:left;padding-left:8px;">Inventory Name</th>
+          <th class="col-size" rowspan="2" style="text-align:left;padding-left:6px;">Size / Measurement</th>
+          <th colspan="9" style="background:#2563a8;">No. of Items Released – All Couriers</th>
+          <th class="col-total" rowspan="2">TOTAL</th>
+          <th class="col-del no-print" rowspan="2" style="background:#555;color:#fff;font-size:10px;">Hide</th>
+        </tr>
+        <tr class="subhead">
+          <th class="col-channel">Chat JNT</th>
+          <th class="col-channel">Lazada</th>
+          <th class="col-channel">Shopee</th>
+          <th class="col-channel">TikTok</th>
+          <th class="col-channel">Tele JNT</th>
+          <th class="col-channel">Distributor</th>
+          <th class="col-channel">Distri Dropship</th>
+          <th class="col-channel">Web-site</th>
+          <th class="col-channel">Walk-in / Employee</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+      <tfoot>
+        <tr class="totals-row">
+          <td colspan="3" class="label">COLUMN TOTALS →</td>
+          <td id="ct-0">0</td><td id="ct-1">0</td><td id="ct-2">0</td>
+          <td id="ct-3">0</td><td id="ct-4">0</td><td id="ct-5">0</td>
+          <td id="ct-6">0</td><td id="ct-7">0</td><td id="ct-8">0</td>
+          <td class="grand" id="grand-total">0</td>
+          <td class="no-print" style="background:#555;"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div class="sig-block">
+      <label>Inventories Shipped by</label>
+      <input type="text" placeholder="Employee Name" id="sig-shipped-name">
+      <input type="text" placeholder="Date and Time" id="sig-shipped-date">
+    </div>
+    <div class="sig-block">
+      <label>Daily Shipment Report match with Daily Sales Report by</label>
+      <input type="text" placeholder="Employee of the Finance Officer" id="sig-finance-name">
+      <input type="text" placeholder="Date and Time" id="sig-finance-date">
+    </div>
+  </div>
+
+  <div class="legend-band">
+    <div class="band-yellow"></div>
+    <div class="band-blue"></div>
+    <div class="band-green"></div>
+  </div>
+  <div class="footer-notes">
+    <span class="fn-yellow">▌</span> Must be filled up by the Logistics Unit on a daily basis &nbsp;
+    <span class="fn-blue">▌</span> Must be duly approved by the Operations Manager as the independent control over inventories/merchandise &nbsp;
+    <span class="fn-green">▌</span> Copy of Daily Report on Returned Items must be submitted to Logistic and Finance Units (recommended)
+  </div>
+</div>
+
+<!-- Setup guide modal -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal-box">
+    <h3>📋 How to Connect to Google Sheets</h3>
+    <ol>
+      <li>Open your existing Google Sheet (the inventory log).</li>
+      <li>Click <strong>Extensions → Apps Script</strong>.</li>
+      <li>Delete any existing code. Paste the script from the <strong>Apps Script file</strong> provided separately.</li>
+      <li>Click <strong>Save</strong> (floppy disk icon), then click <strong>Deploy → New deployment</strong>.</li>
+      <li>Set type to <strong>Web app</strong>. Set <em>"Execute as"</em> to <strong>Me</strong>, and <em>"Who has access"</em> to <strong>Anyone</strong>.</li>
+      <li>Click <strong>Deploy</strong>. Copy the <strong>Web app URL</strong>.</li>
+      <li>Paste that URL in the connection bar above and click <strong>Connect</strong>.</li>
+    </ol>
+    <div style="background:#f0f0f0;padding:8px 12px;border-radius:4px;font-size:11px;color:#555;">
+      ⚠️ You only need to do this setup once. The URL is saved in your browser for future use.
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-modal-close" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── SKU DATA ───
+const SKU_DATA = [
+  { sku:'B0001', name:'Magnezium', size:'50 ml' },
+  { sku:'B0002', name:'Magnezium', size:'100 ml' },
+  { sku:'B0003', name:'Magnezium', size:'500 ml' },
+  { sku:'B0019', name:'Easeherbs Barley', size:'' },
+  { sku:'B0020', name:'Resset 20ml', size:'20 ml' },
+  { sku:'B0021', name:'Resset 100ml', size:'100 ml' },
+  { sku:'B0007', name:'Healing Soap', size:'Tawas Calamansi Peel' },
+  { sku:'B0008', name:'Neosse Soap', size:'' },
+  { sku:'B0033', name:'Neosse Soap w/o box', size:'' },
+  { sku:'B0010', name:'Proteco', size:'100 capsules x 500 mg' },
+  { sku:'B0011', name:'Natucure Blood Health', size:'30 capsules' },
+  { sku:'B0012', name:'Natucure Blood Health', size:'60 capsules' },
+  { sku:'B0013', name:'Natucure Heart Health', size:'30 capsules' },
+  { sku:'B0014', name:'Natucure Heart Health', size:'60 capsules' },
+  { sku:'B0015', name:'Natucure Flexi Joint', size:'30 capsules' },
+  { sku:'B0016', name:'Natucure Flexi Joint', size:'60 capsules' },
+  { sku:'B0017', name:'Tanako Kinoki', size:'' },
+  { sku:'B0018', name:'Relif Magnesium Spray', size:'100 ml; Unscented' },
+  { sku:'B0032', name:'Easebrew Herbal Coffee (New)', size:'18 grms x 10 sticks' },
+  { sku:'B0040', name:'Empty Bottle Only', size:'' },
+  { sku:'B0041', name:'Sprayer Only', size:'' },
+  { sku:'B0043', name:'Tarpaulin', size:'' },
+  { sku:'B0044', name:'Neosse Soap (Overruns)', size:'' },
+  { sku:'', name:'EaseTouch Mug', size:'' },
+  { sku:'', name:'E-Barley', size:'' },
+  { sku:'', name:'', size:'', blank: true },
+  { sku:'', name:'', size:'', blank: true },
+];
+
+// Channel label → what goes in "TYPE OF PICK UP/COURIER" column of your sheet
+const CHANNELS = [
+  { label: 'Chat JNT',       sheetVal: 'JT PICK UP',    remark: 'Chat' },
+  { label: 'Lazada',         sheetVal: 'LAZADA',         remark: '' },
+  { label: 'Shopee',         sheetVal: 'SHOPEE',         remark: '' },
+  { label: 'TikTok',         sheetVal: 'J&T TIKTOK',     remark: '' },
+  { label: 'Tele JNT',       sheetVal: 'JT PICK UP',     remark: 'Tele' },
+  { label: 'Distributor',    sheetVal: 'DISTRIBUTOR',    remark: '' },
+  { label: 'Distri Dropship',sheetVal: 'DISTRIBUTOR',    remark: 'Distri-Dropship - Via J&T' },
+  { label: 'Web-site',       sheetVal: 'WEBSITE',        remark: '' },
+  { label: 'Walk-in / Employee', sheetVal: 'WALK IN',    remark: '' },
+];
+
+const hiddenRows = new Set();
+let scriptUrl = localStorage.getItem('tbsi_sheet_url') || '';
+
+// ─── BUILD TABLE ───
+function buildTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  SKU_DATA.forEach((item, rowIdx) => {
+    const tr = document.createElement('tr');
+    tr.dataset.rowIdx = rowIdx;
+
+    const tdSku = document.createElement('td');
+    tdSku.className = 'td-sku';
+    tdSku.textContent = item.sku;
+    tr.appendChild(tdSku);
+
+    const tdName = document.createElement('td');
+    tdName.className = 'td-name';
+    if (item.blank) {
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.className = 'qty';
+      inp.style.textAlign = 'left'; inp.style.paddingLeft = '6px';
+      inp.placeholder = 'Add item...';
+      inp.dataset.row = rowIdx; inp.dataset.field = 'name';
+      tdName.appendChild(inp);
+    } else { tdName.textContent = item.name; }
+    tr.appendChild(tdName);
+
+    const tdSize = document.createElement('td');
+    tdSize.className = 'td-size';
+    if (item.blank) {
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.className = 'qty';
+      inp.style.textAlign = 'left'; inp.placeholder = 'Size...';
+      inp.dataset.row = rowIdx; inp.dataset.field = 'size';
+      tdSize.appendChild(inp);
+    } else { tdSize.textContent = item.size; }
+    tr.appendChild(tdSize);
+
+    CHANNELS.forEach((_, ci) => {
+      const td = document.createElement('td');
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.className = 'qty';
+      inp.min = '0'; inp.placeholder = '–';
+      inp.dataset.row = rowIdx; inp.dataset.col = ci;
+      inp.addEventListener('input', recalc);
+      td.appendChild(inp);
+      tr.appendChild(td);
+    });
+
+    const tdTot = document.createElement('td');
+    tdTot.className = 'td-total';
+    tdTot.id = `rt-${rowIdx}`;
+    tdTot.textContent = '–';
+    tr.appendChild(tdTot);
+
+    const tdDel = document.createElement('td');
+    tdDel.className = 'td-del no-print';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'del-btn'; delBtn.textContent = '✕'; delBtn.title = 'Hide this row';
+    delBtn.addEventListener('click', () => hideRow(rowIdx));
+    tdDel.appendChild(delBtn);
+    tr.appendChild(tdDel);
+
+    tbody.appendChild(tr);
+  });
+}
+
+function hideRow(rowIdx) {
+  hiddenRows.add(rowIdx);
+  const tr = document.querySelector(`tr[data-row-idx="${rowIdx}"]`);
+  if (tr) tr.classList.add('hidden-row');
+  CHANNELS.forEach((_, ci) => {
+    const inp = document.querySelector(`input[data-row="${rowIdx}"][data-col="${ci}"]`);
+    if (inp) inp.value = '';
+  });
+  recalc();
+  refreshRestorePanel();
+}
+
+function restoreRow(rowIdx) {
+  hiddenRows.delete(rowIdx);
+  const tr = document.querySelector(`tr[data-row-idx="${rowIdx}"]`);
+  if (tr) tr.classList.remove('hidden-row');
+  recalc();
+  refreshRestorePanel();
+}
+
+function refreshRestorePanel() {
+  const list = document.getElementById('restore-list');
+  list.innerHTML = '';
+  if (hiddenRows.size === 0) {
+    list.innerHTML = '<span class="restore-none">No hidden rows.</span>';
+    return;
+  }
+  hiddenRows.forEach(rowIdx => {
+    const item = SKU_DATA[rowIdx];
+    const label = item.name ? `${item.sku ? item.sku + ' – ' : ''}${item.name}` : `Row ${rowIdx + 1}`;
+    const chip = document.createElement('span');
+    chip.className = 'restore-chip';
+    chip.textContent = '↩ ' + label;
+    chip.addEventListener('click', () => restoreRow(rowIdx));
+    list.appendChild(chip);
+  });
+}
+
+function toggleRestore() {
+  const panel = document.getElementById('restore-panel');
+  const visible = panel.style.display === 'block';
+  panel.style.display = visible ? 'none' : 'block';
+  if (!visible) refreshRestorePanel();
+}
+
+function recalc() {
+  const colTotals = Array(CHANNELS.length).fill(0);
+  let grand = 0;
+  SKU_DATA.forEach((_, rowIdx) => {
+    if (hiddenRows.has(rowIdx)) return;
+    let rowTotal = 0;
+    CHANNELS.forEach((_, ci) => {
+      const inp = document.querySelector(`input[data-row="${rowIdx}"][data-col="${ci}"]`);
+      const val = inp ? (parseInt(inp.value) || 0) : 0;
+      rowTotal += val; colTotals[ci] += val;
+    });
+    const rtEl = document.getElementById(`rt-${rowIdx}`);
+    if (rtEl) rtEl.textContent = rowTotal || '–';
+    grand += rowTotal;
+  });
+  colTotals.forEach((v, ci) => { document.getElementById(`ct-${ci}`).textContent = v || '0'; });
+  document.getElementById('grand-total').textContent = grand;
+}
+
+function clearAll() {
+  if (!confirm('Clear all quantities? Hidden rows stay hidden.')) return;
+  document.querySelectorAll('input.qty[type="number"]').forEach(inp => inp.value = '');
+  recalc();
+}
+
+// ─── SHEET CONNECTION ───
+function connectSheet() {
+  const url = document.getElementById('script-url').value.trim();
+  if (!url.startsWith('https://script.google.com')) {
+    showToast('Please paste a valid Apps Script Web App URL.', 'error'); return;
+  }
+  scriptUrl = url;
+  localStorage.setItem('tbsi_sheet_url', url);
+  updateConnectionUI(true);
+  showToast('Connected! Ready to save to Google Sheet.', 'success');
+}
+
+function updateConnectionUI(connected) {
+  const dot = document.getElementById('status-dot');
+  const banner = document.getElementById('setup-banner');
+  const saveBtn = document.getElementById('btn-save');
+  if (connected) {
+    dot.className = 'status-dot ok';
+    banner.classList.add('connected');
+    saveBtn.disabled = false;
+  } else {
+    dot.className = 'status-dot';
+    banner.classList.remove('connected');
+    saveBtn.disabled = true;
+  }
+}
+
+// ─── SAVE TO SHEET ───
+async function saveToSheet() {
+  if (!scriptUrl) { showToast('Connect your Google Sheet first.', 'error'); return; }
+
+  const date = document.getElementById('report-date').value;
+  if (!date) { showToast('Please set the report date first.', 'error'); return; }
+
+  // Build rows: one row per SKU × channel that has qty > 0
+  const rows = [];
+  SKU_DATA.forEach((item, rowIdx) => {
+    if (hiddenRows.has(rowIdx)) return;
+
+    const nameEl = document.querySelector(`input[data-row="${rowIdx}"][data-field="name"]`);
+    const itemName = item.blank ? (nameEl?.value || '').trim() : item.name;
+    if (!itemName) return;
+
+    const itemLabel = item.sku ? `${item.sku} - ${itemName}` : itemName;
+
+    CHANNELS.forEach((ch, ci) => {
+      const inp = document.querySelector(`input[data-row="${rowIdx}"][data-col="${ci}"]`);
+      const qty = parseInt(inp?.value) || 0;
+      if (qty <= 0) return;
+
+      rows.push({
+        date: date,
+        inOut: 'OUT',
+        item: itemLabel,
+        courier: ch.sheetVal,
+        qty: qty,
+        remarks: ch.remark
+      });
+    });
+  });
+
+  if (rows.length === 0) {
+    showToast('No quantities entered. Fill in at least one value before saving.', 'info');
+    return;
+  }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true;
+  btn.textContent = '⏳ Saving...';
+  showToast(`Sending ${rows.length} row(s) to Google Sheet...`, 'info');
+
+  try {
+    const response = await fetch(scriptUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows })
+    });
+    // no-cors means we can't read response body, but if no error thrown = success
+    showToast(`✅ ${rows.length} row(s) saved to Google Sheet!`, 'success');
+  } catch (err) {
+    showToast('❌ Save failed. Check your URL or internet connection.', 'error');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 Save to Google Sheet';
+  }
+}
+
+// ─── EXPORT CSV ───
+function exportCSV() {
+  const date = document.getElementById('report-date').value || 'unknown-date';
+  let csv = 'Date,IN/OUT,Item,Type of Pick Up/Courier,QTY,Remarks\n';
+  SKU_DATA.forEach((item, rowIdx) => {
+    if (hiddenRows.has(rowIdx)) return;
+    const nameEl = document.querySelector(`input[data-row="${rowIdx}"][data-field="name"]`);
+    const itemName = item.blank ? (nameEl?.value || '') : item.name;
+    if (!itemName) return;
+    const itemLabel = item.sku ? `${item.sku} - ${itemName}` : itemName;
+    CHANNELS.forEach((ch, ci) => {
+      const inp = document.querySelector(`input[data-row="${rowIdx}"][data-col="${ci}"]`);
+      const qty = parseInt(inp?.value) || 0;
+      if (qty <= 0) return;
+      csv += `"${date}","OUT","${itemLabel}","${ch.sheetVal}",${qty},"${ch.remark}"\n`;
+    });
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DSRB_${date}.csv`;
+  a.click();
+}
+
+// ─── TOAST ───
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => { t.className = 'toast'; }, 4000);
+}
+
+// ─── MODAL ───
+function showSetupGuide() { document.getElementById('setup-modal').classList.add('show'); }
+function closeModal() { document.getElementById('setup-modal').classList.remove('show'); }
+
+// ─── INIT ───
+buildTable();
+recalc();
+const today = new Date();
+document.getElementById('report-date').value =
+  `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+// Restore saved URL
+if (scriptUrl) {
+  document.getElementById('script-url').value = scriptUrl;
+  updateConnectionUI(true);
+} else {
+  document.getElementById('btn-save').disabled = true;
+}
+</script>
+</body>
+</html>
